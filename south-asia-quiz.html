@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>South Asia Map Quiz</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1520;color:#f0f4f8;font-family:'Segoe UI',system-ui,sans-serif}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(8,16,28,0.97);border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;padding:8px 16px;min-height:56px;flex-wrap:wrap}
+.logo{font-size:16px;font-weight:800;letter-spacing:.5px;color:#e9c46a;white-space:nowrap;flex-shrink:0}
+.logo span{color:#6a8caa;font-weight:400}
+#qpill{flex:1;min-width:0;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;overflow:hidden}
+.qcat{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#e9c46a;white-space:nowrap;flex-shrink:0}
+.qtext{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fb{font-size:13px;font-weight:600;padding:5px 14px;border-radius:999px;white-space:nowrap;flex-shrink:0;opacity:0;transition:opacity .2s;border:1px solid transparent}
+#fb.show{opacity:1}
+#fb.c{background:rgba(74,222,128,.13);color:#4ade80;border-color:rgba(74,222,128,.3)}
+#fb.w{background:rgba(248,113,113,.13);color:#f87171;border-color:rgba(248,113,113,.3)}
+#fb.s{background:rgba(251,146,60,.13);color:#fb923c;border-color:rgba(251,146,60,.3)}
+.btn{padding:6px 13px;border-radius:7px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:#f0f4f8;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.btn:hover{background:rgba(255,255,255,.07)}
+.btn.acc{background:#e9c46a;border-color:#e9c46a;color:#000;font-weight:700}
+.btn.acc:hover{background:#f0d060}
+.sbox{text-align:center;flex-shrink:0}
+.sn{font-size:20px;font-weight:800;color:#e9c46a;line-height:1}
+.sl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#6a8caa}
+#prog{position:fixed;top:56px;left:0;right:0;z-index:59;height:3px;background:rgba(255,255,255,.05)}
+#pbar{height:100%;background:#e9c46a;transition:width .4s ease;width:0%}
+#map-wrap{position:fixed;top:59px;left:0;right:0;bottom:44px;cursor:crosshair;overflow:hidden}
+#map-svg{width:100%;height:100%;display:block}
+.sphere{fill:#1a3a5c}
+.graticule{fill:none;stroke:rgba(255,255,255,.04);stroke-width:.5}
+.land{fill:#2d5a2d;stroke:#1a361a;stroke-width:.6}
+.ocean-label{fill:rgba(140,200,255,.35);font-size:12px;font-style:italic;text-anchor:middle;pointer-events:none}
+.dot-ans{stroke:#0b1520;stroke-width:2}
+.x-line{stroke-width:2.5;stroke-linecap:round}
+.miss-ln{stroke:#f87171;stroke-width:1.5;stroke-dasharray:5 3;opacity:.6}
+.dot-lbl{font-size:10px;font-weight:700;paint-order:stroke;stroke-width:3;text-anchor:middle;pointer-events:none}
+@keyframes pulse{0%{r:10;opacity:.9}100%{r:30;opacity:0}}
+.pulse{animation:pulse .55s ease-out forwards;fill:none;stroke:#4ade80;stroke-width:2.5}
+#catbar{position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(8,16,28,0.97);border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:5px;padding:5px 14px;overflow-x:auto;min-height:44px}
+.cbtn{padding:4px 13px;border-radius:999px;flex-shrink:0;border:1px solid rgba(255,255,255,.08);background:transparent;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;color:#6a8caa}
+.cbtn:hover{color:#f0f4f8;border-color:rgba(255,255,255,.2)}
+.cbtn.active{background:#e9c46a;border-color:#e9c46a;color:#000;font-weight:700}
+#hud-l{position:fixed;bottom:52px;left:12px;z-index:50;background:rgba(8,16,28,.92);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:8px 12px;font-size:11px;color:#6a8caa;line-height:2.1}
+.lr{display:flex;align-items:center;gap:7px}
+.ld{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+#hud-r{position:fixed;bottom:52px;right:12px;z-index:50;background:rgba(8,16,28,.92);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:8px 14px;text-align:right}
+#rem-n{font-size:24px;font-weight:800;color:#f0f4f8;display:block;line-height:1}
+.rl{font-size:10px;color:#6a8caa}
+#float-next{display:none;position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:80}
+#end{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.82);align-items:center;justify-content:center}
+#end.show{display:flex}
+.ec{background:#0d1e30;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:42px 50px;text-align:center;max-width:380px;width:90%}
+.ec h2{font-size:36px;font-weight:900;color:#e9c46a}
+.en{font-size:84px;font-weight:800;color:#f0f4f8;line-height:1;margin:6px 0}
+.es{color:#6a8caa;margin-bottom:18px}
+.eg{font-size:28px;font-weight:700;display:block;margin-bottom:24px}
+::-webkit-scrollbar{height:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo">SOUTH ASIA <span>/ Map Quiz</span></div>
+  <div id="qpill">
+    <span class="qcat" id="qcat">—</span>
+    <span class="qtext" id="qtext">Choose a category below to begin</span>
+  </div>
+  <div id="fb"></div>
+  <button class="btn" onclick="skipQ()">Skip</button>
+  <button class="btn" onclick="showAns()">Show</button>
+  <button class="btn acc" id="next-btn" style="display:none" onclick="nextQ()">Next →</button>
+  <div class="sbox"><div class="sn" id="sc">0</div><div class="sl">Correct</div></div>
+  <div class="sbox"><div class="sn" id="st">0</div><div class="sl">Total</div></div>
+  <button class="btn" onclick="restart()">↺ Restart</button>
+</div>
+<div id="prog"><div id="pbar"></div></div>
+
+<div id="map-wrap">
+  <svg id="map-svg" xmlns="http://www.w3.org/2000/svg">
+    <g id="g-sphere"></g>
+    <g id="g-land"></g>
+    <g id="g-ocean-labels"></g>
+    <g id="g-lines"></g>
+    <g id="g-dots"></g>
+    <g id="g-pulse"></g>
+    <g id="g-labels"></g>
+    <rect id="click-layer" fill="transparent" style="cursor:crosshair"/>
+  </svg>
+</div>
+
+<div id="float-next">
+  <button onclick="nextQ()" style="background:#e9c46a;color:#000;font-weight:800;font-size:17px;padding:12px 44px;border:none;border-radius:999px;cursor:pointer;letter-spacing:.5px;">Next →</button>
+</div>
+
+<div id="hud-l">
+  <div class="lr"><div class="ld" style="background:#4ade80"></div>Correct</div>
+  <div class="lr"><div class="ld" style="background:#f87171"></div>Your guess</div>
+  <div class="lr"><div class="ld" style="background:#fb923c"></div>Skipped / shown</div>
+</div>
+<div id="hud-r"><span id="rem-n">—</span><span class="rl"> left</span></div>
+
+<div id="catbar">
+  <span style="font-size:11px;color:#6a8caa;flex-shrink:0;margin-right:4px">CATEGORY:</span>
+  <button class="cbtn active" data-cat="all">All (32)</button>
+  <button class="cbtn" data-cat="countries">Countries</button>
+  <button class="cbtn" data-cat="capitals">Capitals</button>
+  <button class="cbtn" data-cat="cities">Cities</button>
+  <button class="cbtn" data-cat="rivers">Rivers</button>
+  <button class="cbtn" data-cat="bodies">Bodies of Water</button>
+  <button class="cbtn" data-cat="physical">Physical Features</button>
+</div>
+
+<div id="end">
+  <div class="ec">
+    <h2>FINISHED</h2>
+    <div class="en" id="end-n">0</div>
+    <div class="es" id="end-s">out of 0</div>
+    <span class="eg" id="end-g">—</span>
+    <button class="btn acc" onclick="restart()" style="width:100%;padding:12px;font-size:14px">Play Again</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+/* ─────────────────────────────────────────
+   ALL 32 QUIZ ITEMS — verified coordinates
+   lon = longitude (E), lat = latitude (N)
+   tol = acceptance radius in degrees
+───────────────────────────────────────── */
+const ITEMS = [
+
+  /* COUNTRIES */
+  {name:"India",               cat:"countries", lon:79.0,   lat:22.0,  tol:7.0},
+  {name:"Pakistan",            cat:"countries", lon:68.3,   lat:28.0,  tol:5.0},
+  {name:"Bangladesh",          cat:"countries", lon:90.4,   lat:23.7,  tol:2.5},
+  {name:"Nepal",               cat:"countries", lon:84.0,   lat:28.4,  tol:2.5},
+  {name:"Sri Lanka",           cat:"countries", lon:80.7,   lat:7.9,   tol:2.0},
+  {name:"Bhutan",              cat:"countries", lon:90.5,   lat:27.4,  tol:2.0},
+  {name:"Afghanistan",         cat:"countries", lon:66.0,   lat:33.5,  tol:5.0},
+
+  /* CAPITALS */
+  {name:"New Delhi",           cat:"capitals",  lon:77.21,  lat:28.61, tol:1.5},
+  {name:"Islamabad",           cat:"capitals",  lon:73.07,  lat:33.72, tol:1.5},
+  {name:"Dacca",               cat:"capitals",  lon:90.41,  lat:23.72, tol:1.5},
+  {name:"Katmandu",            cat:"capitals",  lon:85.32,  lat:27.72, tol:1.5},
+  {name:"Colombo",             cat:"capitals",  lon:79.85,  lat:6.92,  tol:1.5},
+  {name:"Thimbu",              cat:"capitals",  lon:89.64,  lat:27.47, tol:1.5},
+  {name:"Kabul",               cat:"capitals",  lon:69.18,  lat:34.53, tol:1.5},
+
+  /* CITIES */
+  {name:"Amritsar",            cat:"cities",    lon:74.87,  lat:31.63, tol:1.5},
+  {name:"Peshawar",            cat:"cities",    lon:71.57,  lat:34.01, tol:1.5},
+  {name:"Bombay (Mumbai)",     cat:"cities",    lon:72.83,  lat:19.08, tol:1.5},
+  {name:"Calcutta",            cat:"cities",    lon:88.36,  lat:22.57, tol:1.5},
+  {name:"Delhi",               cat:"cities",    lon:77.10,  lat:28.67, tol:1.5},
+  {name:"Karachi",             cat:"cities",    lon:67.01,  lat:24.86, tol:1.5},
+  {name:"Bhopal",              cat:"cities",    lon:77.41,  lat:23.26, tol:1.5},
+
+  /* RIVERS */
+  {name:"Ganges River",        cat:"rivers",    lon:83.5,   lat:25.5,  tol:5.0},
+  {name:"Brahmaputra River",   cat:"rivers",    lon:93.0,   lat:26.5,  tol:4.0},
+  {name:"Indus River",         cat:"rivers",    lon:68.5,   lat:26.5,  tol:5.0},
+
+  /* BODIES OF WATER */
+  {name:"Indian Ocean",        cat:"bodies",    lon:75.0,   lat:-5.0,  tol:9.0},
+  {name:"Bay of Bengal",       cat:"bodies",    lon:88.0,   lat:14.0,  tol:5.0},
+  {name:"Arabian Sea",         cat:"bodies",    lon:64.0,   lat:18.0,  tol:6.0},
+
+  /* PHYSICAL FEATURES */
+  {name:"Himalayas",           cat:"physical",  lon:84.0,   lat:28.5,  tol:5.0},
+  {name:"Thar Desert",         cat:"physical",  lon:71.0,   lat:27.0,  tol:3.5},
+  {name:"Mount Everest",       cat:"physical",  lon:86.93,  lat:27.99, tol:1.5},
+  {name:"K-2 (Godwin-Austen)", cat:"physical",  lon:76.51,  lat:35.88, tol:1.5},
+  {name:"The Ghats (East/West)",cat:"physical", lon:76.0,   lat:13.5,  tol:4.5},
+];
+
+const CAT_LABELS = {
+  all:"All", countries:"Country", capitals:"Capital", cities:"City",
+  rivers:"River", bodies:"Body of Water", physical:"Physical Feature"
+};
+
+let proj, gpath;
+let queue=[], current=null, answered=false;
+let score=0, total=0, gameTotal=0, activeCat='all';
+
+/* ── MAP SETUP ── */
+function initMap(){
+  const wrap=document.getElementById('map-wrap');
+  const svg=d3.select('#map-svg');
+  setProj(wrap);
+  svg.select('#g-sphere').append('path').datum({type:'Sphere'}).attr('class','sphere').attr('d',gpath);
+  svg.select('#g-sphere').append('path').datum(d3.geoGraticule().step([10,10])()).attr('class','graticule').attr('d',gpath);
+  sizeClickLayer(wrap);
+
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+    .then(r=>r.json()).then(world=>{
+      const countries=topojson.feature(world,world.objects.countries);
+      svg.select('#g-land').selectAll('path').data(countries.features).join('path')
+        .attr('class','land').attr('d',gpath);
+      drawOceanLabels();
+    });
+
+  wrap.addEventListener('click',handleClick);
+  window.addEventListener('resize',()=>{
+    setProj(wrap);
+    svg.selectAll('.sphere,.graticule,.land').attr('d',gpath);
+    sizeClickLayer(wrap);
+    reprojectDots();
+    drawOceanLabels();
+  });
+  restart();
+}
+
+function setProj(wrap){
+  const W=wrap.clientWidth, H=wrap.clientHeight;
+  proj=d3.geoMercator().center([76,23]).scale(Math.min(W,H)*1.6).translate([W/2,H/2]);
+  gpath=d3.geoPath().projection(proj);
+}
+
+function sizeClickLayer(wrap){
+  const cl=document.getElementById('click-layer');
+  cl.setAttribute('width',wrap.clientWidth);
+  cl.setAttribute('height',wrap.clientHeight);
+}
+
+function drawOceanLabels(){
+  const g=d3.select('#g-ocean-labels');
+  g.selectAll('*').remove();
+  [
+    {t:'Indian Ocean',  lo:76,   la:-7},
+    {t:'Bay of Bengal', lo:88.5, la:13},
+    {t:'Arabian Sea',   lo:64,   la:17},
+  ].forEach(p=>{
+    const [x,y]=proj([p.lo,p.la]);
+    if(x>0&&y>0) g.append('text').attr('class','ocean-label').attr('x',x).attr('y',y).text(p.t);
+  });
+}
+
+function reprojectDots(){
+  d3.select('#g-dots').selectAll('[data-lo]').each(function(){
+    const e=d3.select(this),lo=+e.attr('data-lo'),la=+e.attr('data-la');
+    const [x,y]=proj([lo,la]);
+    if(this.tagName==='circle') e.attr('cx',x).attr('cy',y);
+  });
+  d3.select('#g-labels').selectAll('[data-lo]').each(function(){
+    const e=d3.select(this),lo=+e.attr('data-lo'),la=+e.attr('data-la');
+    const [x,y]=proj([lo,la]);
+    e.attr('x',x).attr('y',y-11);
+  });
+}
+
+/* ── GAME LOGIC ── */
+const shuf=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=0|Math.random()*(i+1);[b[i],b[j]]=[b[j],b[i]]}return b};
+
+function getPool(){
+  return ITEMS.filter(i=>activeCat==='all'||i.cat===activeCat);
+}
+
+function restart(){
+  ['g-dots','g-lines','g-pulse','g-labels'].forEach(id=>{document.getElementById(id).innerHTML='';});
+  document.getElementById('end').classList.remove('show');
+  const pool=getPool();
+  if(!pool.length){document.getElementById('qtext').textContent='No items for this category.';return;}
+  queue=shuf(pool); gameTotal=queue.length;
+  score=0; total=0; answered=false;
+  updUI(); setFb(null);
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('float-next').style.display='none';
+  nextQ();
+}
+
+function nextQ(){
+  answered=false; setFb(null);
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('float-next').style.display='none';
+  if(!queue.length){endGame();return;}
+  current=queue.shift();
+  document.getElementById('qcat').textContent=CAT_LABELS[current.cat]||current.cat;
+  document.getElementById('qtext').textContent='Where is '+current.name+'?';
+  document.getElementById('rem-n').textContent=queue.length+1;
+}
+
+function skipQ(){
+  if(!current||answered)return;
+  answered=true; total++;
+  placeAnswer(current,'skip'); setFb('s','Skipped — correct location shown');
+  updUI(); revealNext();
+}
+
+function showAns(){
+  if(!current||answered)return;
+  answered=true; total++;
+  placeAnswer(current,'skip'); setFb('s','Answer revealed');
+  updUI(); revealNext();
+}
+
+function revealNext(){
+  document.getElementById('next-btn').style.display='';
+  document.getElementById('float-next').style.display='';
+}
+
+function handleClick(e){
+  if(!current||answered)return;
+  const wrap=document.getElementById('map-wrap');
+  const rect=wrap.getBoundingClientRect();
+  const px=e.clientX-rect.left, py=e.clientY-rect.top;
+  const [lo,la]=proj.invert([px,py]);
+  const d=Math.sqrt((lo-current.lon)**2+(la-current.lat)**2);
+  const ok=d<=current.tol;
+  answered=true; total++;
+  if(ok){
+    score++;
+    placeAnswer(current,'correct');
+    spawnPulse(current);
+    setFb('c','Correct! +1');
+  } else {
+    placeGuessX(px,py);
+    placeAnswer(current,'wrong');
+    drawMissLine(px,py,current);
+    const kmOff=Math.round(d*111);
+    setFb('w','Off by ~'+kmOff+' km — correct location shown');
+  }
+  updUI(); revealNext();
+}
+
+/* ── DRAWING ── */
+function placeAnswer(item,type){
+  const color=type==='correct'?'#4ade80':'#fb923c';
+  const [x,y]=proj([item.lon,item.lat]);
+  d3.select('#g-dots').append('circle').attr('class','dot-ans')
+    .attr('cx',x).attr('cy',y).attr('r',7).attr('fill',color)
+    .attr('data-lo',item.lon).attr('data-la',item.lat);
+  d3.select('#g-labels').append('text').attr('class','dot-lbl')
+    .attr('x',x).attr('y',y-11).attr('fill',color).attr('stroke','#0b1520')
+    .attr('data-lo',item.lon).attr('data-la',item.lat).text(item.name);
+}
+
+function placeGuessX(px,py){
+  const g=d3.select('#g-dots').append('g'), s=6;
+  g.append('line').attr('class','x-line').attr('stroke','#f87171')
+    .attr('x1',px-s).attr('y1',py-s).attr('x2',px+s).attr('y2',py+s);
+  g.append('line').attr('class','x-line').attr('stroke','#f87171')
+    .attr('x1',px+s).attr('y1',py-s).attr('x2',px-s).attr('y2',py+s);
+}
+
+function drawMissLine(px,py,item){
+  const [cx,cy]=proj([item.lon,item.lat]);
+  d3.select('#g-lines').append('line').attr('class','miss-ln')
+    .attr('x1',px).attr('y1',py).attr('x2',cx).attr('y2',cy);
+}
+
+function spawnPulse(item){
+  const [x,y]=proj([item.lon,item.lat]);
+  const r=d3.select('#g-pulse').append('circle')
+    .attr('class','pulse').attr('cx',x).attr('cy',y).attr('r',10);
+  setTimeout(()=>r.remove(),700);
+}
+
+/* ── UI ── */
+function setFb(cls,txt){
+  const el=document.getElementById('fb');
+  el.className=cls?'show '+cls:'';
+  el.textContent=txt||'';
+}
+
+function updUI(){
+  document.getElementById('sc').textContent=score;
+  document.getElementById('st').textContent=total;
+  document.getElementById('pbar').style.width=(gameTotal>0?total/gameTotal*100:0)+'%';
+}
+
+function endGame(){
+  const pct=gameTotal>0?score/gameTotal:0;
+  const g=pct>=.95?'Perfect!':pct>=.8?'Excellent':pct>=.65?'Good job':pct>=.5?'Not bad':'Keep studying';
+  document.getElementById('end-n').textContent=score;
+  document.getElementById('end-s').textContent='out of '+gameTotal;
+  document.getElementById('end-g').textContent=g;
+  document.getElementById('end').classList.add('show');
+}
+
+/* ── CATEGORY TABS ── */
+document.getElementById('catbar').addEventListener('click',e=>{
+  const btn=e.target.closest('.cbtn'); if(!btn)return;
+  activeCat=btn.dataset.cat;
+  document.querySelectorAll('.cbtn').forEach(b=>b.classList.toggle('active',b===btn));
+  restart();
+});
+
+/* ── KEYBOARD SHORTCUTS ── */
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key==='ArrowRight')&&answered) nextQ();
+  if(e.key==='s'||e.key==='S') skipQ();
+  if(e.key==='h'||e.key==='H') showAns();
+});
+
+initMap();
+</script>
+</body>
+</html>
